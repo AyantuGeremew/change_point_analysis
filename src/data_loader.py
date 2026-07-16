@@ -1,10 +1,21 @@
 import pandas as pd
 
-def load_data(path):
-    df = pd.read_csv(r"C:\Users\Soret\Downloads\BrentOilPrices.csv")
+def load_data(filepath):
 
-    df["Date"] = pd.to_datetime(df["Date"])
+    # Load CSV
+    df = pd.read_csv(filepath)
 
-    df.sort_values("Date", inplace=True)
+    # Clean column names
+    df.columns = df.columns.str.strip().str.lower()
+
+    # Convert date column safely
+    if 'date' in df.columns:
+
+        df['date'] = pd.to_datetime(
+            df['date'],
+            format='mixed',
+            errors='coerce',
+            utc=True
+        )
 
     return df
