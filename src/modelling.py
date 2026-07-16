@@ -173,8 +173,8 @@ def define_switch_point(n_observations):
 
     tau = pm.DiscreteUniform(
         name="tau",
-        lower=0,
-        upper=n_observations - 1
+        lower=100,
+        upper=n_observations -100
     )
 
     return tau
@@ -295,7 +295,7 @@ def build_change_point_model(price_data):
 
 
 # 6. Run MCMC Sampler
-def run_sampler(model,samples=200,tune=200,chains=1):
+def run_sampler(model,samples=1000,tune=1000,chains=2):
     """
     Run PyMC MCMC sampling.
 
@@ -555,3 +555,58 @@ Estimated Mean After Change:
         "probability_decrease":
             probability_decrease
     }
+
+def aggregate_weekly_prices(df):
+    """
+    Convert daily oil prices to weekly average prices.
+    """
+
+    data = df.copy()
+
+    data["date"] = pd.to_datetime(data["date"])
+
+    data = data.set_index("date")
+
+    weekly = (
+        data["price"]
+        .resample("W")
+        .mean()
+        .dropna()
+        .reset_index()
+    )
+
+    return weekly
+
+def create_log_returns(df):
+
+    data = df.copy()
+
+    data["Log_Return"] = (
+        np.log(data["price"])
+        -
+        np.log(data["price"].shift(1))
+    )
+
+    data = data.dropna()
+
+    return data
+
+def run_sampler2(model, samples=1000, tune=1000):
+
+    with model:
+
+        trace = pm.sample(
+            draws=samples,
+            tune=tune,
+            chains=2,
+            cores=2,
+            step=[
+                pm.Metropolis(),
+                pm.NUTS()
+            ],
+            mp_ctx="spawn",
+            random_seed=42,
+            return_inferencedata=True
+        )
+
+    return trace
